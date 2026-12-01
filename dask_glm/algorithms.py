@@ -282,11 +282,7 @@ def admm(
     f = create_local_f(pointwise_loss)
     fprime = create_local_gradient(pointwise_gradient)
 
-    nchunks = getattr(X, "npartitions", 1)
-    # nchunks = X.npartitions
     (n, p) = X.shape
-    # XD = X.to_delayed().flatten().tolist()
-    # yD = y.to_delayed().flatten().tolist()
     if isinstance(X, da.Array):
         XD = X.rechunk((None, X.shape[-1])).to_delayed().flatten().tolist()
     else:
@@ -296,6 +292,7 @@ def admm(
     else:
         yD = [y]
 
+    nchunks = len(XD)
     z = np.zeros(p)
     u = np.array([np.zeros(p) for i in range(nchunks)])
     betas = np.array([np.ones(p) for i in range(nchunks)])

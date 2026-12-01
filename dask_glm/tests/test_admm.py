@@ -65,3 +65,16 @@ def test_admm_with_large_lamduh(N, p, nchunks, is_cupy):
     z = admm(X, y, regularizer=L1(), lamduh=1e5, rho=20, max_iter=500)
 
     assert np.allclose(z, np.zeros(p), atol=1e-4)
+
+
+@pytest.mark.parametrize("row_chunk", [6, 2])
+def test_admm_with_chunked_features(row_chunk):
+    X = da.from_array(np.tile(np.eye(2), (3, 1)), chunks=(row_chunk, 1))
+    y = X @ np.array([2.0, -3.0])
+
+    beta = admm(
+        X, y, family=Normal, lamduh=3, normalize=False, abstol=1e-8, reltol=1e-8
+    )
+
+    # Each feature occurs three times, so the L1 penalty shrinks it by 3 / (2 * 3).
+    np.testing.assert_allclose(beta, [1.5, -2.5], atol=1e-6)
