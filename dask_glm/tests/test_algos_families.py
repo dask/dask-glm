@@ -199,3 +199,17 @@ else:
                 y_sum = y.compute().sum()
                 p_sum = p.sum()
                 assert np.isclose(y_sum, p_sum, atol=1e-1)
+
+
+def test_lbfgs_no_deprecated_fuse_config_warning():
+    import warnings
+
+    X, y = make_intercept_data(100, 4)
+    with warnings.catch_warnings(record=True) as recorded:
+        warnings.simplefilter("always")
+        beta = lbfgs(X, y, family=Logistic, max_iter=5)
+
+    assert beta.shape == (X.shape[1],)
+    assert not any("fuse_ave_width" in str(w.message) for w in recorded), [
+        str(w.message) for w in recorded
+    ]
