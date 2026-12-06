@@ -1,6 +1,7 @@
 """Optimization algorithms for solving minimizaiton problems."""
 
 import functools
+import inspect
 
 import dask
 import dask.array as da
@@ -402,15 +403,22 @@ def lbfgs(
         loss, gradient = compute(loss_fn, gradient_fn)
         return normalize_to_array(loss), normalize_to_array(gradient.copy())
 
-    with dask.config.set(fuse_ave_width=0):  # optimizations slows this down
+    lbfgs_kwargs = dict(
+        fprime=None,
+        args=(X, y),
+        pgtol=tol,
+        maxiter=max_iter,
+    )
+    if verbose and "iprint" in inspect.signature(fmin_l_bfgs_b).parameters:
+        lbfgs_kwargs["iprint"] = 0
+
+    with dask.config.set(
+        {"optimization.fuse.ave-width": 0}
+    ):  # optimizations slows this down
         beta, loss, info = fmin_l_bfgs_b(
             compute_loss_grad,
             beta0,
-            fprime=None,
-            args=(X, y),
-            iprint=(verbose > 0) - 1,
-            pgtol=tol,
-            maxiter=max_iter,
+            **lbfgs_kwargs,
         )
     beta = maybe_to_cupy(beta, X)
     return beta
